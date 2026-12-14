@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block html_lang %}id{% endblock %}
+{% block title %}Pengaturan AI | Question Generator{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/pages/ai_providers/settings.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="provider-page">
+        <header class="provider-header">
+            <div class="provider-header__inner">
+                <span>Question Generator</span>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button class="provider-logout" type="submit">Keluar</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="provider-main">
+            <h1>Pengaturan AI</h1>
+            <p>Atur OpenRouter untuk membaca gambar dan membuat soal dari materi pengguna.</p>
+
+            {% for message in messages %}
+                <p class="provider-message" role="status">{{ message }}</p>
+            {% endfor %}
+
+            <form class="provider-form" method="post" aria-labelledby="provider-title">
+                {% csrf_token %}
+                <div class="provider-form__heading">
+                    <h2 id="provider-title">OpenRouter</h2>
+                    <span class="provider-status{% if is_configured %} provider-status--configured{% endif %}">
+                        {% if is_configured %}Konfigurasi tersimpan{% else %}Belum dikonfigurasi{% endif %}
+                    </span>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="provider-form__errors" role="alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="provider-fields">
+                    <div class="provider-field">
+                        {{ form.api_key.label_tag }}
+                        {{ form.api_key }}
+                        <p id="{{ form.api_key.auto_id }}_helptext">{{ form.api_key.help_text }}</p>
+                        {{ form.api_key.errors }}
+                    </div>
+                    <fieldset class="provider-models" aria-describedby="provider-model-format">
+                        <legend>Model AI</legend>
+                        <p id="provider-model-format">Gunakan ID dalam format <code>provider/model</code> dari <a href="https://openrouter.ai/models">katalog model OpenRouter</a>.</p>
+                        {% for field in form.visible_fields %}
+                            {% if field.name != 'api_key' %}
+                                <div class="provider-field">
+                                    {{ field.label_tag }}
+                                    {{ field }}
+                                    <p id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
+                                    {{ field.errors }}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </fieldset>
+                </div>
+                <div class="provider-actions">
+                    <button class="provider-save" type="submit">Simpan pengaturan</button>
+                </div>
+            </form>
+        </main>
+    </div>
+{% endblock %}

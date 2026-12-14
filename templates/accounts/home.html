@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <main>
+        <h1>Question Generator</h1>
+        <p>Signed in as {{ request.user.get_username }}.</p>
+        <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit">Sign out</button>
+        </form>
+    </main>
+{% endblock %}

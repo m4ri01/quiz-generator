@@ -1,0 +1,20 @@
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+}
+
+:root {
+    --font-ui: "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
+    --color-ink: #27344f;
+    --color-maroon: #733e53;
+    --color-maroon-hover: #5e3043;
+    --color-maroon-active: #4d293a;
+    --color-paper: #f8f6f7;
+    --color-muted: #545c6d;
+    --color-outline: #7b8597;
+    --color-rose: #f3e6eb;
+    --color-error-text: #692b44;
+}

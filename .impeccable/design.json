@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T13:19:51.088Z",
+  "title": "Design System: Question Generator",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Navy lembut",
+        "canonical": "#27344f",
+        "tonalRamp": [
+          "oklch(15% 0.018 264.1)",
+          "oklch(26% 0.033 264.1)",
+          "oklch(37% 0.046 264.1)",
+          "oklch(48% 0.051 264.1)",
+          "oklch(60% 0.051 264.1)",
+          "oklch(72% 0.044 264.1)",
+          "oklch(84% 0.031 264.1)",
+          "oklch(95% 0.013 264.1)"
+        ]
+      },
+      "maroon": {
+        "role": "primary",
+        "displayName": "Maroon lembut",
+        "canonical": "#733e53",
+        "tonalRamp": [
+          "oklch(15% 0.027 355.7)",
+          "oklch(26% 0.051 355.7)",
+          "oklch(37% 0.071 355.7)",
+          "oklch(48% 0.078 355.7)",
+          "oklch(60% 0.078 355.7)",
+          "oklch(72% 0.067 355.7)",
+          "oklch(84% 0.047 355.7)",
+          "oklch(95% 0.020 355.7)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Putih hangat",
+        "canonical": "#f8f6f7",
+        "tonalRamp": [
+          "oklch(15% 0.001 345.2)",
+          "oklch(26% 0.002 345.2)",
+          "oklch(37% 0.002 345.2)",
+          "oklch(48% 0.002 345.2)",
+          "oklch(60% 0.002 345.2)",
+          "oklch(72% 0.002 345.2)",
+          "oklch(84% 0.001 345.2)",
+          "oklch(95% 0.001 345.2)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Abu kebiruan untuk teks",
+        "canonical": "#545c6d",
+        "tonalRamp": [
+          "oklch(15% 0.010 265.3)",
+          "oklch(26% 0.019 265.3)",
+          "oklch(37% 0.026 265.3)",
+          "oklch(48% 0.029 265.3)",
+          "oklch(60% 0.029 265.3)",
+          "oklch(72% 0.025 265.3)",
+          "oklch(84% 0.018 265.3)",
+          "oklch(95% 0.007 265.3)"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Abu kebiruan untuk garis tepi",
+        "canonical": "#7b8597",
+        "tonalRamp": [
+          "oklch(15% 0.010 262.3)",
+          "oklch(26% 0.019 262.3)",
+          "oklch(37% 0.027 262.3)",
+          "oklch(48% 0.030 262.3)",
+          "oklch(60% 0.030 262.3)",
+          "oklch(72% 0.025 262.3)",
+          "oklch(84% 0.018 262.3)",
+          "oklch(95% 0.007 262.3)"
+        ]
+      },
+      "rose": {
+        "role": "primary",
+        "displayName": "Merah muda pucat",
+        "canonical": "#f3e6eb",
+        "tonalRamp": [
+          "oklch(15% 0.005 352.0)",
+          "oklch(26% 0.010 352.0)",
+          "oklch(37% 0.014 352.0)",
+          "oklch(48% 0.016 352.0)",
+          "oklch(60% 0.016 352.0)",
+          "oklch(72% 0.013 352.0)",
+          "oklch(84% 0.009 352.0)",
+          "oklch(95% 0.004 352.0)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Putih kolom isian",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(37% 0.000 0.0)",
+          "oklch(48% 0.000 0.0)",
+          "oklch(60% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      },
+      "maroon-hover": {
+        "role": "primary",
+        "displayName": "Maroon saat disorot",
+        "canonical": "#5e3043",
+        "tonalRamp": [
+          "oklch(15% 0.025 354.9)",
+          "oklch(26% 0.046 354.9)",
+          "oklch(37% 0.064 354.9)",
+          "oklch(48% 0.071 354.9)",
+          "oklch(60% 0.071 354.9)",
+          "oklch(72% 0.060 354.9)",
+          "oklch(84% 0.043 354.9)",
+          "oklch(95% 0.018 354.9)"
+        ]
+      },
+      "maroon-active": {
+        "role": "primary",
+        "displayName": "Maroon saat ditekan",
+        "canonical": "#4d293a",
+        "tonalRamp": [
+          "oklch(15% 0.021 351.0)",
+          "oklch(26% 0.038 351.0)",
+          "oklch(37% 0.053 351.0)",
+          "oklch(48% 0.059 351.0)",
+          "oklch(60% 0.059 351.0)",
+          "oklch(72% 0.050 351.0)",
+          "oklch(84% 0.035 351.0)",
+          "oklch(95% 0.015 351.0)"
+        ]
+      },
+      "error-text": {
+        "role": "primary",
+        "displayName": "Maroon untuk pesan kesalahan",
+        "canonical": "#692b44",
+        "tonalRamp": [
+          "oklch(15% 0.033 357.1)",
+          "oklch(26% 0.061 357.1)",
+          "oklch(37% 0.084 357.1)",
+          "oklch(48% 0.093 357.1)",
+          "oklch(60% 0.093 357.1)",
+          "oklch(72% 0.079 357.1)",
+          "oklch(84% 0.056 357.1)",
+          "oklch(95% 0.023 357.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Judul masuk",
+        "purpose": "Judul utama formulir."
+      },
+      "caption": {
+        "displayName": "Keterangan ilustrasi",
+        "purpose": "Keterangan lembar latihan di panel navy."
+      },
+      "body": {
+        "displayName": "Pengantar",
+        "purpose": "Teks pengantar di bawah judul."
+      },
+      "label": {
+        "displayName": "Label kolom isian",
+        "purpose": "Nama kolom isian."
+      },
+      "password-toggle": {
+        "displayName": "Kontrol kata sandi",
+        "purpose": "Tombol Tampilkan dan Sembunyikan."
+      }
+    },
+    "shadows": [
+      {
+        "name": "practice-sheet",
+        "value": "0 12px 30px rgb(17 25 43 / 28%)",
+        "purpose": "Bayangan lembar depan pada ilustrasi."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "40rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      },
+      {
+        "name": "xl",
+        "value": "80rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tombol Masuk",
+      "kind": "button",
+      "refersTo": "login-submit",
+      "description": "Tombol utama selebar formulir.",
+      "html": "<button class=\"ds-login-submit\" type=\"submit\">Masuk</button>",
+      "css": ".ds-login-submit { display:block;width:100%;min-height:3.125rem;padding:.65rem 1rem;border:0;border-radius:.5rem;background:#733e53;color:#fff;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:1rem;font-weight:650;cursor:pointer; } .ds-login-submit:hover { background:#5e3043; } .ds-login-submit:active { background:#4d293a; } .ds-login-submit:focus-visible { outline:2px solid #733e53;outline-offset:3px; }"
+    },
+    {
+      "name": "Nama pengguna",
+      "kind": "input",
+      "refersTo": "login-field",
+      "description": "Kolom isian dengan label tetap dan garis tepi abu kebiruan.",
+      "html": "<label class=\"ds-login-label\" for=\"ds-username\">Nama pengguna</label><input class=\"ds-login-input\" id=\"ds-username\" type=\"text\" autocomplete=\"username\" required>",
+      "css": ".ds-login-label { display:block;margin-bottom:.45rem;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:.9375rem;font-weight:650;color:#27344f; } .ds-login-input { box-sizing:border-box;display:block;width:100%;min-height:3.125rem;padding:.65rem .875rem;border:1px solid #7b8597;border-radius:.5rem;background:#fff;color:#27344f;caret-color:#733e53;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:1rem; } .ds-login-input[aria-invalid=\"true\"] { border-color:#733e53; } .ds-login-input:focus-visible { outline:2px solid #733e53;outline-offset:3px; }"
+    },
+    {
+      "name": "Kontrol kata sandi",
+      "kind": "button",
+      "refersTo": "password-toggle",
+      "description": "Tombol teks di ujung kolom kata sandi.",
+      "html": "<label class=\"ds-password-label\" for=\"ds-password\">Kata sandi</label><div class=\"ds-password-field\"><input class=\"ds-password-input\" id=\"ds-password\" type=\"password\" autocomplete=\"current-password\" required><button class=\"ds-password-toggle\" type=\"button\" aria-controls=\"ds-password\">Tampilkan</button></div>",
+      "css": ".ds-password-label { display:block;margin-bottom:.45rem;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:.9375rem;font-weight:650;color:#27344f; } .ds-password-field { position:relative; } .ds-password-input { box-sizing:border-box;display:block;width:100%;min-height:3.125rem;padding:.65rem .875rem;border:1px solid #7b8597;border-radius:.5rem;background:#fff;color:#27344f;caret-color:#733e53;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:1rem; } .ds-password-field:has(.ds-password-toggle:not([hidden])) .ds-password-input { padding-inline-end:8rem; } .ds-password-input[aria-invalid=\"true\"] { border-color:#733e53; } .ds-password-toggle { position:absolute;inset-block:.1875rem;inset-inline-end:.1875rem;min-height:2.75rem;padding-inline:.625rem;border:0;border-radius:.375rem;background:transparent;color:#733e53;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:.875rem;font-weight:650; } .ds-password-toggle:hover { background:#f3e6eb; } .ds-password-input:focus-visible,.ds-password-toggle:focus-visible { outline:2px solid #733e53;outline-offset:3px; }"
+    },
+    {
+      "name": "Pesan kesalahan umum",
+      "kind": "custom",
+      "refersTo": "login-error",
+      "description": "Pesan kesalahan yang muncul di atas kolom isian.",
+      "html": "<p class=\"ds-login-error\" role=\"alert\">Tidak bisa masuk. Periksa nama pengguna dan kata sandi Anda, lalu coba lagi.</p>",
+      "css": ".ds-login-error { margin:0;padding:.75rem .875rem;border:1px solid #d1a9b9;border-radius:.5rem;background:#f3e6eb;color:#692b44;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:.9375rem;line-height:1.45; }"
+    },
+    {
+      "name": "Pesan kesalahan kolom",
+      "kind": "custom",
+      "refersTo": "field-error",
+      "description": "Pesan per kolom di bawah isian yang perlu diperbaiki.",
+      "html": "<label class=\"ds-error-label\" for=\"ds-error-password\">Kata sandi</label><input class=\"ds-error-input\" id=\"ds-error-password\" type=\"password\" autocomplete=\"current-password\" aria-invalid=\"true\" aria-describedby=\"ds-field-error\" required><p class=\"ds-field-error\" id=\"ds-field-error\">Masukkan kata sandi Anda.</p>",
+      "css": ".ds-error-label { display:block;margin-bottom:.45rem;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:.9375rem;font-weight:650;color:#27344f; } .ds-error-input { box-sizing:border-box;display:block;width:100%;min-height:3.125rem;padding:.65rem .875rem;border:1px solid #7b8597;border-radius:.5rem;background:#fff;color:#27344f;caret-color:#733e53;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:1rem; } .ds-error-input[aria-invalid=\"true\"] { border-color:#733e53; } .ds-error-input:focus-visible { outline:2px solid #733e53;outline-offset:3px; } .ds-field-error { margin:.45rem 0 0;color:#692b44;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:.9375rem;line-height:1.45; }"
+    },
+    {
+      "name": "Identitas produk",
+      "kind": "custom",
+      "refersTo": "brand-mark",
+      "description": "Nama produk dengan tanda centang berbingkai.",
+      "html": "<div class=\"ds-brand\"><span class=\"ds-brand-mark\" aria-hidden=\"true\"></span><span>Question Generator</span></div>",
+      "css": ".ds-brand { display:flex;align-items:center;gap:.75rem;padding:1.5rem 1.75rem;background:#27344f;color:#faf5f7;font-family:\"Atkinson Hyperlegible Next\",\"Segoe UI\",sans-serif;font-size:1rem;font-weight:650; } .ds-brand-mark { box-sizing:border-box;display:inline-grid;flex:none;width:1.625rem;height:1.625rem;place-items:center;border:1px solid #b8bfcd;border-radius:.375rem; } .ds-brand-mark::before { box-sizing:border-box;width:.625rem;height:.375rem;transform:translateY(-1px) rotate(-45deg);border-bottom:2px solid #edc6d5;border-left:2px solid #edc6d5;content:\"\"; }"
+    },
+    {
+      "name": "Ilustrasi lembar latihan",
+      "kind": "custom",
+      "refersTo": "practice-sheet",
+      "description": "Dua lembar miring dengan tiga pilihan jawaban pada lembar depan.",
+      "html": "<div class=\"ds-sheet-surface\" aria-hidden=\"true\"><div class=\"ds-sheet\"><div class=\"ds-sheet-back\"></div><div class=\"ds-sheet-front\"><span class=\"ds-sheet-heading\"></span><span class=\"ds-sheet-line\"></span><span class=\"ds-sheet-choice\"></span><span class=\"ds-sheet-choice ds-sheet-choice-selected\"></span><span class=\"ds-sheet-choice\"></span></div></div></div>",
+      "css": ".ds-sheet-surface { overflow:hidden;padding:2rem;background:#27344f; } .ds-sheet { position:relative;width:min(16.5rem,70% + 3rem);margin:1rem;aspect-ratio:1.25;isolation:isolate; } .ds-sheet-back,.ds-sheet-front { box-sizing:border-box;position:absolute;inset:0;border-radius:.75rem; } .ds-sheet-back { transform:translate(14%,-9%) rotate(12deg);border:1px solid #7b88a0;background:#364665; } .ds-sheet-front { display:grid;grid-template-rows:.875rem .375rem repeat(3,1.35rem);gap:.55rem;padding:1.4rem;transform:rotate(-7deg);background:#fbf7f8;box-shadow:0 12px 30px rgb(17 25 43 / 28%); } .ds-sheet-heading,.ds-sheet-line { border-radius:.25rem; } .ds-sheet-heading { width:52%;background:#445471; } .ds-sheet-line { width:72%;background:#b3b9c9; } .ds-sheet-choice { display:flex;align-items:center;gap:.45rem;padding-inline:.45rem;border:1px solid #e0dbe2;border-radius:.3rem; } .ds-sheet-choice::before,.ds-sheet-choice::after { box-sizing:border-box;display:block;content:\"\"; } .ds-sheet-choice::before { width:.45rem;height:.45rem;border:1px solid #8790a1;border-radius:50%; } .ds-sheet-choice::after { width:43%;height:.25rem;border-radius:.25rem;background:#b3b9c9; } .ds-sheet-choice-selected { border-color:#dfbfcb;background:#f3e6eb; } .ds-sheet-choice-selected::before,.ds-sheet-choice-selected::after { border-color:#733e53;background:#733e53; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Lembar latihan",
+    "overview": "Tampilan masuk terasa sederhana dan elegan. Navy lembut memberi ruang untuk identitas, permukaan putih hangat membingkai formulir, dan maroon menandai tindakan serta pilihan aktif.\n\nIlustrasi lembar latihan menggambarkan fungsi produk lewat tiga baris pilihan. Panduan ini mencatat pola yang digunakan pada halaman `/login/`.",
+    "keyCharacteristics": [
+      "Panel navy lembut dan bidang formulir putih hangat.",
+      "Maroon pada tombol utama, kontrol kata sandi, dan penanda fokus.",
+      "Formulir satu kolom dengan label di atas kolom isian."
+    ],
+    "rules": [],
+    "dos": [
+      "Do Gunakan maroon untuk tindakan utama dan pertahankan garis fokus keyboard 2px.",
+      "Do Letakkan label di atas kolom isian dan pesan kesalahan di dekat sumbernya."
+    ],
+    "donts": [
+      "Don't Tempatkan ilustrasi lembar latihan di atas formulir pada layar di bawah 64rem."
+    ]
+  }
+}

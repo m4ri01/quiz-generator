@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block html_lang %}id{% endblock %}
+{% block title %}Masuk | Question Generator{% endblock %}
+{% block extra_head %}<meta name="theme-color" content="#27344f">{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/pages/accounts/login.css' %}">
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/pages/accounts/login.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+    <main class="login-layout grid min-h-dvh lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
+        <div class="study-panel flex flex-col items-start px-7 py-6 sm:px-10 lg:px-14 lg:py-11 xl:px-20">
+            <div class="brand flex items-center gap-3">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span>Question Generator</span>
+            </div>
+            <div class="study-intro hidden lg:block">
+                <div class="practice-sheet" aria-hidden="true">
+                    <div class="practice-sheet__back"></div>
+                    <div class="practice-sheet__front">
+                        <span class="practice-sheet__heading"></span>
+                        <span class="practice-sheet__line"></span>
+                        <span class="practice-sheet__choice"></span>
+                        <span class="practice-sheet__choice practice-sheet__choice--selected"></span>
+                        <span class="practice-sheet__choice"></span>
+                    </div>
+                </div>
+                <p class="study-caption">Dari materi belajar<br>jadi latihan soal.</p>
+            </div>
+        </div>
+
+        <section class="login-panel grid items-center px-7 py-12 sm:px-10" aria-labelledby="login-title">
+            <div class="mx-auto w-full max-w-[26rem]">
+                <h1 id="login-title" class="login-title">Masuk</h1>
+                <p class="login-intro mt-3">Gunakan akun Anda untuk membuka materi dan paket soal.</p>
+
+                <form method="post" class="mt-9 flex flex-col gap-5">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    {% if form.non_field_errors %}
+                        <p class="login-error" role="alert">Tidak bisa masuk. Periksa nama pengguna dan kata sandi Anda, lalu coba lagi.</p>
+                    {% endif %}
+
+                    <div class="login-field">
+                        <label for="{{ form.username.id_for_label }}">Nama pengguna</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <p class="field-error" id="{{ form.username.auto_id }}_error">Masukkan nama pengguna yang valid.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="login-field">
+                        <label for="{{ form.password.id_for_label }}">Kata sandi</label>
+                        <div class="password-field relative">
+                            {{ form.password }}
+                            <button class="password-toggle" type="button" data-password-toggle
+                                    aria-controls="{{ form.password.id_for_label }}" hidden>Tampilkan</button>
+                        </div>
+                        {% if form.password.errors %}
+                            <p class="field-error" id="{{ form.password.auto_id }}_error">Masukkan kata sandi Anda.</p>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="login-submit mt-2">Masuk</button>
+                </form>
+            </div>
+        </section>
+    </main>
+{% endblock %}

@@ -1,0 +1,12 @@
+{
+  "name": "question-generator",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./static/css/.src/pages/accounts/login.css -o ./static/css/pages/accounts/login.css --minify",
+    "watch:css": "tailwindcss -i ./static/css/.src/pages/accounts/login.css -o ./static/css/pages/accounts/login.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.18",
+    "tailwindcss": "4.1.18"
+  }
+}
