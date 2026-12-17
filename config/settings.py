@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from botocore.config import Config
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -146,6 +148,63 @@ STORAGES = {
         "OPTIONS": {"location": MEDIA_ROOT / "private"},
     },
 }
+
+AWS_STATIC_BUCKET_NAME = os.environ.get("AWS_STATIC_BUCKET_NAME", "").strip()
+AWS_MEDIA_BUCKET_NAME = os.environ.get("AWS_MEDIA_BUCKET_NAME", "").strip()
+AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "").strip()
+AWS_S3_ENDPOINT_URL = os.environ.get("AWS_S3_ENDPOINT_URL", "").strip() or None
+AWS_STATIC_CUSTOM_DOMAIN = os.environ.get("AWS_STATIC_CUSTOM_DOMAIN", "").strip() or None
+AWS_STATIC_URL_PROTOCOL = os.environ.get("AWS_STATIC_URL_PROTOCOL", "https:").strip()
+
+if (AWS_STATIC_BUCKET_NAME or AWS_MEDIA_BUCKET_NAME) and not AWS_S3_REGION_NAME:
+    raise ImproperlyConfigured("Set AWS_S3_REGION_NAME when using S3.")
+if AWS_STATIC_BUCKET_NAME and AWS_STATIC_BUCKET_NAME == AWS_MEDIA_BUCKET_NAME:
+    raise ImproperlyConfigured("Use separate S3 buckets for static files and private materials.")
+if AWS_STATIC_BUCKET_NAME and AWS_S3_ENDPOINT_URL and not AWS_STATIC_CUSTOM_DOMAIN:
+    raise ImproperlyConfigured("Set AWS_STATIC_CUSTOM_DOMAIN to the public static files host.")
+if AWS_STATIC_BUCKET_NAME and AWS_STATIC_URL_PROTOCOL not in {"http:", "https:"}:
+    raise ImproperlyConfigured("AWS_STATIC_URL_PROTOCOL must be http: or https:.")
+
+if AWS_STATIC_BUCKET_NAME or AWS_MEDIA_BUCKET_NAME:
+    s3_client_config = Config(
+        connect_timeout=5,
+        read_timeout=15,
+        retries={"mode": "standard", "total_max_attempts": 3},
+    )
+    if AWS_S3_ENDPOINT_URL:
+        s3_client_config = s3_client_config.merge(
+            Config(signature_version="s3v4", s3={"addressing_style": "path"})
+        )
+    S3_OPTIONS = {
+        "region_name": AWS_S3_REGION_NAME,
+        "endpoint_url": AWS_S3_ENDPOINT_URL,
+        "default_acl": None,
+        "client_config": s3_client_config,
+    }
+
+if AWS_STATIC_BUCKET_NAME:
+    STORAGES["staticfiles"] = {
+        "BACKEND": "storages.backends.s3.S3ManifestStaticStorage",
+        "OPTIONS": {
+            **S3_OPTIONS,
+            "bucket_name": AWS_STATIC_BUCKET_NAME,
+            "location": "static",
+            "custom_domain": AWS_STATIC_CUSTOM_DOMAIN,
+            "url_protocol": AWS_STATIC_URL_PROTOCOL,
+            "object_parameters": {"CacheControl": "public, max-age=300"},
+        },
+    }
+
+if AWS_MEDIA_BUCKET_NAME:
+    STORAGES["private_materials"] = {
+        "BACKEND": "materials.storage.PrivateS3MaterialStorage",
+        "OPTIONS": {
+            **S3_OPTIONS,
+            "bucket_name": AWS_MEDIA_BUCKET_NAME,
+            "location": "private",
+        },
+    }
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

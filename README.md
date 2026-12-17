@@ -89,7 +89,40 @@ Untuk memantau perubahan saat mengedit, jalankan `npm run watch:css`. Hasil buil
 
 Font Atkinson Hyperlegible Next berasal dari paket Fontsource `@fontsource-variable/atkinson-hyperlegible-next@5.3.1`. Untuk memperbaruinya, gunakan `npm pack` dengan versi yang dipilih, lalu salin berkas Latin `wght-normal.woff2` dan lisensi OFL dari arsip ke `static/fonts/`. Perbarui versi di dokumentasi dan verifikasi ulang `collectstatic`.
 
-Untuk mengumpulkan aset secara lokal, jalankan `conda run -n rag python manage.py collectstatic --noinput`. Django membuat folder `staticfiles/` di root proyek, sejajar dengan `accounts/` dan `config/`. Folder hasil pengumpulan ini diabaikan oleh Git. Saat deployment ke S3 disiapkan, tujuan pengumpulan aset mengikuti backend penyimpanan `staticfiles` yang dikonfigurasi untuk deployment tersebut.
+## Penyimpanan S3 dengan Garage
+
+Setiap nama bucket di `.env` mengaktifkan backend terkait. Jika kolomnya kosong, Django mengumpulkan aset ke `staticfiles/` dan menyimpan materi di `media/private/` seperti pada pengembangan lokal.
+
+```dotenv
+AWS_S3_REGION_NAME=garage
+AWS_S3_ENDPOINT_URL=http://garage:3900
+AWS_STATIC_BUCKET_NAME=question-generator-static
+AWS_MEDIA_BUCKET_NAME=question-generator-materials
+AWS_STATIC_CUSTOM_DOMAIN=question-generator-static.web.example.com
+AWS_STATIC_URL_PROTOCOL=https:
+```
+
+Sesuaikan `AWS_S3_REGION_NAME` dengan `[s3_api].s3_region` di `garage.toml`. Isi `AWS_S3_ENDPOINT_URL` dengan alamat API yang bisa dijangkau proses Django. Django mengirim permintaan dengan path-style dan Signature V4. Pasok access key dan secret key **Garage** melalui profil atau variabel server `AWS_ACCESS_KEY_ID` dan `AWS_SECRET_ACCESS_KEY`. Beri key izin baca dan tulis pada kedua bucket. [Panduan Garage](https://garagehq.deuxfleurs.fr/documentation/quick-start/).
+
+- **Aset web.** Aktifkan akses website untuk bucket aset saja dengan `garage bucket website --allow question-generator-static`. Gunakan hostname bucket yang dilayani `[s3_web]` sebagai `AWS_STATIC_CUSTOM_DOMAIN`, tanpa skema atau path. Arahkan hostname publik ke endpoint website melalui reverse proxy HTTPS. Izinkan origin aplikasi lewat CORS agar font bisa dimuat. Untuk tes lokal via HTTP, set `AWS_STATIC_URL_PROTOCOL=http:` dan sertakan port di hostname bila diperlukan. `collectstatic` mengunggah aset proyek dan Django admin beserta manifest dan file ber-hash ke prefix `static/`. [Panduan website Garage](https://garagehq.deuxfleurs.fr/documentation/cookbook/exposing-websites/).
+- **Materi pengguna.** Biarkan akses website nonaktif pada bucket materi. PDF dan gambar tersimpan di prefix `private/`. Django membaca isinya melalui API Garage saat membuat soal, tanpa menyediakan URL file.
+
+Untuk Amazon S3, kosongkan `AWS_S3_ENDPOINT_URL`, isi region AWS, dan gunakan kredensial AWS. `AWS_STATIC_CUSTOM_DOMAIN` dapat menunjuk ke CloudFront. Jika kosong, aset memakai URL langsung S3 dan bucket aset perlu mengizinkan akses baca publik untuk `static/*`.
+
+Pasang dependensi terbaru proyek, bangun CSS jika sumber berubah, lalu jalankan pengumpulan aset sebelum deployment menjalankan aplikasi.
+
+```powershell
+conda run -n rag python -m pip install -r requirements.txt
+conda run -n rag python manage.py collectstatic --noinput
+```
+
+Jika sudah ada unggahan lokal, hentikan perubahan materi selama penyalinan dan jalankan perintah ini dengan AWS CLI **sebelum** mengaktifkan `AWS_MEDIA_BUCKET_NAME`. Sesuaikan nama bucket, endpoint API, dan region. Jalankan AWS CLI dengan profil atau variabel kredensial Garage di shell.
+
+```powershell
+aws s3 sync .\media\private\ s3://question-generator-materials/private/ --endpoint-url http://garage:3900 --region garage
+```
+
+Pastikan semua objek sudah tersalin dan uji pembuatan soal dari materi lama setelah S3 aktif. Struktur direktori dipertahankan sehingga `storage_key` di database tetap berlaku. Perintah tersebut mempertahankan salinan lokal.
 
 ## Pemeriksaan proyek
 
@@ -99,7 +132,7 @@ conda run -n rag python manage.py makemigrations --check --dry-run
 conda run -n rag python manage.py test
 ```
 
-Jalankan perintah ini dengan konfigurasi PostgreSQL pengembangan. Django membuat database terpisah untuk tes. `config.settings` digunakan untuk pengembangan lokal. Konfigurasi produksi, HTTPS, dan backend S3 masih perlu disiapkan sebelum deployment.
+Jalankan perintah ini dengan konfigurasi PostgreSQL pengembangan dan nama bucket S3 dikosongkan. Django membuat database terpisah untuk tes. `config.settings` digunakan untuk pengembangan lokal. Konfigurasi produksi dan HTTPS masih perlu disiapkan sebelum deployment.
 
 ## Konfigurasi OpenRouter
 

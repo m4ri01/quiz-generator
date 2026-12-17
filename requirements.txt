@@ -1,5 +1,6 @@
 Django==5.2.20
 cryptography==51.0.1
+django-storages[s3]==1.14.6
 haystack-ai==3.6.0
 openai==3.68.0
 Pillow==13.0.0

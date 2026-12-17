@@ -14,6 +14,7 @@ from django.views.decorators.http import require_http_methods
 from .forms import MaterialEditForm, MaterialUploadForm
 from .models import Material
 from .services import delete_material, save_material
+from .storage import MATERIAL_STORAGE_ERRORS
 
 
 logger = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ def _save_form(form, user):
         raise Http404 from None
     except ValidationError as error:
         form.add_error(None, error)
-    except (OSError, DatabaseError) as error:
+    except (*MATERIAL_STORAGE_ERRORS, DatabaseError) as error:
         logger.error("Material save failed for user %s (%s)", user.pk, type(error).__name__)
         form.add_error("file", "File belum tersimpan. Coba unggah lagi.")
     else:

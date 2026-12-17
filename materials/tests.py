@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from botocore.exceptions import ClientError
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
@@ -169,6 +170,16 @@ class MaterialUploadTests(TestCase):
             )
         self.assertFormError(response.context["form"], "file", "File belum tersimpan. Coba unggah lagi.")
         self.assertEqual(storages["private_materials"].listdir("materials")[1], [])
+        self.assertFalse(Material.objects.exists())
+
+    def test_s3_upload_failure_returns_form_error(self):
+        self.client.force_login(self.student)
+        error = ClientError({"Error": {"Code": "AccessDenied"}}, "PutObject")
+        storage = storages["private_materials"]
+        with patch.object(storage, "save", side_effect=error) as save, self.assertLogs("materials.views", "ERROR"):
+            response = self.client.post(self.url, {"file": self.make_upload("notes.png")})
+        self.assertFormError(response.context["form"], "file", "File belum tersimpan. Coba unggah lagi.")
+        self.assertEqual(save.call_args.args[1].content_type, "image/png")
         self.assertFalse(Material.objects.exists())
 
     @staticmethod

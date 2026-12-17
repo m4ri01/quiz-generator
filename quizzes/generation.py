@@ -11,6 +11,7 @@ from django.views.decorators.debug import sensitive_variables
 from ai_providers.models import OpenRouterSettings
 from ai_providers.openrouter import OpenRouterClient, OpenRouterError, OpenRouterTruncatedError
 from materials.models import Material
+from materials.storage import MATERIAL_STORAGE_ERRORS
 
 from .models import AdditionalQuizSource, AnswerChoice, Question, Quiz
 from .prompts import ANSWER_IDS, PROMPT_VERSION, question_instructions, quiz_schema
@@ -43,7 +44,8 @@ def _read_sources(materials):
                 raise QuizGenerationError("File sumber kosong atau ukurannya melebihi batas.")
             attachments.append((file.content_type, content))
             remaining -= len(content)
-    except OSError:
+    except MATERIAL_STORAGE_ERRORS as error:
+        logger.warning("Could not read private quiz sources (%s)", type(error).__name__)
         raise QuizGenerationError("Salah satu file sumber tidak bisa dibaca. Periksa materi Anda.") from None
     return attachments
 

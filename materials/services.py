@@ -8,6 +8,7 @@ from django.core.files.storage import storages
 from django.db import DatabaseError, transaction
 
 from .models import Material, MaterialFile
+from .storage import MATERIAL_STORAGE_ERRORS
 
 
 logger = logging.getLogger(__name__)
@@ -17,8 +18,8 @@ def _delete_stored_files(storage, keys):
     for key in keys:
         try:
             storage.delete(key)
-        except OSError:
-            logger.error("Could not remove private material file %s", key)
+        except MATERIAL_STORAGE_ERRORS as error:
+            logger.error("Could not remove private material file %s (%s)", key, type(error).__name__)
 
 
 def save_material(material, uploads, remove_ids=()):
@@ -34,6 +35,7 @@ def save_material(material, uploads, remove_ids=()):
                 size_bytes=upload.size,
             )
             pending.append(attachment)
+            upload.content_type = content_type
             attachment.storage_key = storage.save(key, upload)
 
         with transaction.atomic():
@@ -57,7 +59,7 @@ def save_material(material, uploads, remove_ids=()):
             for attachment in pending:
                 attachment.material = material
             MaterialFile.objects.bulk_create(pending)
-    except (OSError, DatabaseError, Material.DoesNotExist, ValidationError):
+    except (*MATERIAL_STORAGE_ERRORS, DatabaseError, Material.DoesNotExist, ValidationError):
         _delete_stored_files(storage, [attachment.storage_key for attachment in pending])
         raise
     return material
