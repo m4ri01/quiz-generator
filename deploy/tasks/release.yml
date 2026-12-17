@@ -1,0 +1,194 @@
+- name: Check whether the release archive has been extracted
+  ansible.builtin.stat:
+    path: "{{ release_dir }}/.source-ready"
+  register: source_ready
+
+- name: Upload committed application files
+  when: not source_ready.stat.exists
+  block:
+    - name: Allocate temporary archive on the controller
+      ansible.builtin.tempfile:
+        suffix: .tar.gz
+      delegate_to: localhost
+      become: false
+      register: source_archive
+
+    - name: Package the committed application
+      ansible.builtin.command:
+        argv: "{{ ['git', 'archive', '--format=tar.gz', '--output=' ~ source_archive.path, git_revision.stdout, '--'] + app_paths }}"
+        chdir: "{{ project_dir }}"
+      delegate_to: localhost
+      become: false
+
+    - name: Extract the release on the server
+      ansible.builtin.unarchive:
+        src: "{{ source_archive.path }}"
+        dest: "{{ release_dir }}"
+        owner: root
+        group: root
+
+    - name: Mark release source ready
+      ansible.builtin.copy:
+        content: ""
+        dest: "{{ release_dir }}/.source-ready"
+        owner: root
+        group: root
+        mode: "0644"
+
+  always:
+    - name: Remove temporary archive from the controller
+      ansible.builtin.file:
+        path: "{{ source_archive.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      when: source_archive.path is defined
+
+- name: Synchronize deployment environment with Django
+  ansible.builtin.copy:
+    src: "{{ env_file }}"
+    dest: "{{ release_dir }}/.env"
+    owner: "{{ app_user }}"
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Check whether this dependency set is installed
+  ansible.builtin.stat:
+    path: "{{ venv_dir }}/.dependencies-ready"
+  register: dependencies_ready
+
+- name: Install this dependency set
+  when: not dependencies_ready.stat.exists
+  block:
+    - name: Create the Python virtual environment
+      ansible.builtin.command: "/usr/bin/python3 -m venv {{ venv_dir }}"
+      args:
+        creates: "{{ venv_dir }}/bin/python"
+
+    - name: Install app dependencies and Gunicorn
+      ansible.builtin.command:
+        argv:
+          - "{{ venv_dir }}/bin/python"
+          - -m
+          - pip
+          - install
+          - -r
+          - "{{ release_dir }}/requirements.txt"
+          - "gunicorn=={{ gunicorn_version }}"
+
+    - name: Mark dependencies ready
+      ansible.builtin.copy:
+        content: ""
+        dest: "{{ venv_dir }}/.dependencies-ready"
+        mode: "0644"
+
+- name: Check whether this application release passed its setup
+  ansible.builtin.stat:
+    path: "{{ release_dir }}/.app-ready"
+  register: release_ready
+
+- name: Validate Django and apply any pending migrations
+  when: not release_ready.stat.exists
+  become_user: "{{ app_user }}"
+  environment: "{{ app_runtime }}"
+  block:
+    - name: Run Django production checks
+      ansible.builtin.command: "{{ venv_dir }}/bin/python manage.py check --deploy --fail-level ERROR"
+      args:
+        chdir: "{{ release_dir }}"
+      changed_when: false
+
+    - name: Check for unapplied migrations
+      ansible.builtin.command: "{{ venv_dir }}/bin/python manage.py migrate --check"
+      args:
+        chdir: "{{ release_dir }}"
+      register: migration_check
+      changed_when: false
+      failed_when: migration_check.rc not in [0, 1]
+
+    - name: Apply pending migrations
+      ansible.builtin.command: "{{ venv_dir }}/bin/python manage.py migrate --noinput"
+      args:
+        chdir: "{{ release_dir }}"
+      when: migration_check.rc != 0
+
+    - name: Create the optional initial Django admin
+      ansible.builtin.command:
+        argv:
+          - "{{ venv_dir }}/bin/python"
+          - manage.py
+          - shell
+          - -c
+          - |
+            import os
+            from django.contrib.auth import get_user_model
+            from django.core.management import call_command
+
+            user = get_user_model().objects.filter(username=os.environ["DJANGO_SUPERUSER_USERNAME"]).first()
+            if user is None:
+                call_command("createsuperuser", interactive=False, verbosity=0)
+                print("admin-created")
+            elif not user.is_superuser:
+                raise SystemExit("The configured admin username is already used by a regular account.")
+      args:
+        chdir: "{{ release_dir }}"
+      register: bootstrap_admin
+      changed_when: "'admin-created' in bootstrap_admin.stdout"
+      when: django_env.DJANGO_SUPERUSER_USERNAME | default('', true) | length > 0
+      no_log: true
+
+- name: Mark the release setup complete
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ release_dir }}/.app-ready"
+    mode: "0644"
+
+- name: Calculate the static assets publication version
+  ansible.builtin.set_fact:
+    static_version: "{{ static_inputs | to_json | hash('sha256') }}"
+  vars:
+    static_inputs:
+      - "{{ component_revisions.stdout_lines }}"
+      - "{{ django_env.AWS_S3_ENDPOINT_URL | default('') }}"
+      - "{{ django_env.AWS_S3_REGION_NAME | default('') }}"
+      - "{{ django_env.AWS_STATIC_BUCKET_NAME | default('') }}"
+
+- name: Check the published static assets version
+  ansible.builtin.stat:
+    path: "{{ app_root }}/shared/static-version"
+    checksum_algorithm: sha256
+  register: published_static
+
+- name: Publish static files when assets or storage change
+  when: published_static.stat.checksum | default('') != (static_version | hash('sha256'))
+  block:
+    - name: Refresh source timestamps so collectstatic replaces stale assets
+      ansible.builtin.command:
+        argv:
+          - find
+          - "{{ release_dir }}/static"
+          - "{{ venv_dir }}/lib/python{{ ansible_facts.python.version.major }}.{{ ansible_facts.python.version.minor }}/site-packages/django/contrib/admin/static"
+          - -type
+          - f
+          - -exec
+          - touch
+          - -m
+          - -d
+          - "+2 seconds"
+          - "{}"
+          - "+"
+
+    - name: Run collectstatic
+      ansible.builtin.command: "{{ venv_dir }}/bin/python manage.py collectstatic --noinput"
+      args:
+        chdir: "{{ release_dir }}"
+      become_user: "{{ app_user }}"
+      environment: "{{ app_runtime }}"
+
+    - name: Record the published version
+      ansible.builtin.copy:
+        content: "{{ static_version }}"
+        dest: "{{ app_root }}/shared/static-version"
+        mode: "0644"

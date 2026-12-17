@@ -1,0 +1,36 @@
+- name: Render the Django virtual host
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/sites-available/question-generator.conf
+    mode: "0644"
+  register: rendered_site
+
+- name: Enable the Django virtual host
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/question-generator.conf
+    dest: /etc/nginx/sites-enabled/question-generator.conf
+    state: link
+  register: enabled_site
+
+- name: Read the virtual host version last loaded into Nginx
+  ansible.builtin.stat:
+    path: "{{ app_root }}/shared/nginx-version"
+  register: nginx_version
+
+- name: Load virtual host changes
+  when: enabled_site.changed or nginx_version.stat.checksum | default('') != (rendered_site.checksum | hash('sha1'))
+  block:
+    - name: Check nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Reload nginx
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: reloaded
+
+    - name: Record the loaded virtual host version
+      ansible.builtin.copy:
+        content: "{{ rendered_site.checksum }}"
+        dest: "{{ app_root }}/shared/nginx-version"
+        mode: "0644"

@@ -2,6 +2,8 @@
 
 Proyek Django untuk membuat soal dari materi PDF atau gambar yang diunggah pengguna. Konfigurasi pengembangan lokal menggunakan PostgreSQL.
 
+Untuk memasang atau memperbarui aplikasi di VPS Ubuntu, ikuti [panduan deploy Ansible](deploy/README.md).
+
 ## Menjalankan di PowerShell
 
 Gunakan environment Conda `rag` dengan Python 3.12. Pasang dependensi proyek.
@@ -132,7 +134,7 @@ conda run -n rag python manage.py makemigrations --check --dry-run
 conda run -n rag python manage.py test
 ```
 
-Jalankan perintah ini dengan konfigurasi PostgreSQL pengembangan dan nama bucket S3 dikosongkan. Django membuat database terpisah untuk tes. `config.settings` digunakan untuk pengembangan lokal. Konfigurasi produksi dan HTTPS masih perlu disiapkan sebelum deployment.
+Jalankan perintah ini dengan konfigurasi PostgreSQL pengembangan dan nama bucket S3 dikosongkan. Django membuat database terpisah untuk tes. Untuk konfigurasi produksi dan HTTPS, gunakan [panduan deploy Ansible](deploy/README.md).
 
 ## Konfigurasi OpenRouter
 

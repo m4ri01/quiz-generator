@@ -10,7 +10,7 @@ from storages.backends.s3 import S3ManifestStaticStorage
 
 
 class S3SettingsTests(SimpleTestCase):
-    def storage_settings(self, **environment):
+    def read_settings(self, **environment):
         with patch.dict(os.environ, {
             "DJANGO_SECRET_KEY": "test-key",
             "POSTGRES_DB": "test",
@@ -18,7 +18,10 @@ class S3SettingsTests(SimpleTestCase):
             "POSTGRES_PASSWORD": "test",
             **environment,
         }, clear=True), patch("dotenv.load_dotenv"):
-            return run_path(str(settings.BASE_DIR / "config" / "settings.py"))["STORAGES"]
+            return run_path(str(settings.BASE_DIR / "config" / "settings.py"))
+
+    def storage_settings(self, **environment):
+        return self.read_settings(**environment)["STORAGES"]
 
     def test_uses_local_storage_without_bucket_names(self):
         storage = self.storage_settings()
@@ -98,3 +101,24 @@ class S3SettingsTests(SimpleTestCase):
                 AWS_S3_ENDPOINT_URL="http://garage:3900",
                 AWS_S3_REGION_NAME="garage",
             )
+
+    def test_production_settings_use_https_and_persistent_storage_paths(self):
+        static_root = settings.BASE_DIR / "production-static"
+        media_root = settings.BASE_DIR / "production-media"
+        production = self.read_settings(
+            DJANGO_DEBUG="0",
+            DJANGO_ALLOWED_HOSTS="quiz.example.com, www.quiz.example.com",
+            DJANGO_STATIC_ROOT=str(static_root),
+            DJANGO_MEDIA_ROOT=str(media_root),
+        )
+        self.assertFalse(production["DEBUG"])
+        self.assertEqual(production["ALLOWED_HOSTS"], ["quiz.example.com", "www.quiz.example.com"])
+        self.assertEqual(production["SECURE_PROXY_SSL_HEADER"], ("HTTP_X_FORWARDED_PROTO", "https"))
+        self.assertTrue(production["SECURE_SSL_REDIRECT"])
+        self.assertTrue(production["SESSION_COOKIE_SECURE"])
+        self.assertTrue(production["CSRF_COOKIE_SECURE"])
+        self.assertEqual(production["STATIC_ROOT"], static_root)
+        self.assertEqual(
+            production["STORAGES"]["private_materials"]["OPTIONS"]["location"],
+            media_root / "private",
+        )

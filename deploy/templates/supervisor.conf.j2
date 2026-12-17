@@ -1,0 +1,15 @@
+[program:question-generator]
+directory={{ release_dir }}
+command={{ venv_dir }}/bin/gunicorn --bind unix:{{ app_socket }} --umask 0o007 --workers 1 --threads 4 --timeout 300 config.wsgi:application
+environment=DJANGO_STATIC_ROOT="{{ app_runtime.DJANGO_STATIC_ROOT }}",DJANGO_MEDIA_ROOT="{{ app_runtime.DJANGO_MEDIA_ROOT }}",PYTHONDONTWRITEBYTECODE="1"
+user={{ app_user }}
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=35
+umask=0027
+redirect_stderr=true
+stdout_logfile=/var/log/supervisor/question-generator.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3

@@ -1,0 +1,227 @@
+- name: Deploy Question Generator
+  hosts: django
+  become: true
+  serial: 1
+  vars:
+    project_dir: "{{ playbook_dir }}/.."
+    env_file: "{{ playbook_dir }}/.env"
+    app_root: /srv/question-generator
+    app_user: question-generator
+    nginx_group: www-data
+    app_socket_dir: /run/question-generator
+    app_socket: "{{ app_socket_dir }}/django.lock"
+    acme_root: /var/www/question-generator-acme
+    gunicorn_version: "27.0.1"
+    app_paths: [accounts, ai_providers, config, materials, practice, quizzes, static, templates, manage.py, requirements.txt]
+    app_runtime:
+      DJANGO_STATIC_ROOT: "{{ app_root }}/shared/staticfiles"
+      DJANGO_MEDIA_ROOT: "{{ app_root }}/shared/media"
+    certificate_dir: "/etc/letsencrypt/live/{{ django_domain }}"
+
+  pre_tasks:
+    - name: Validate Ubuntu and deployment settings
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version is version('24.04', '>=')
+          - django_domain is match('^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?[.])+[a-z0-9-]+$')
+          - letsencrypt_email is match('^[^@\s]+@[^@\s]+[.][^@\s]+$')
+
+    - name: Load and validate the Django environment on the controller
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ playbook_dir }}/read_env.py"
+          - "{{ env_file }}"
+          - "{{ django_domain }}"
+      delegate_to: localhost
+      become: false
+      register: env_result
+      changed_when: false
+      failed_when: false
+      no_log: true
+
+    - name: Report any environment validation errors
+      ansible.builtin.assert:
+        that: env_result.rc == 0
+        fail_msg: "{{ env_result.stderr_lines[-1] | default('Could not read the deployment .env.') }}"
+
+    - name: Resolve deployment revision
+      ansible.builtin.command:
+        argv: [git, rev-parse, 'HEAD^{commit}']
+        chdir: "{{ project_dir }}"
+      delegate_to: localhost
+      become: false
+      register: git_revision
+      changed_when: false
+
+    - name: Resolve committed application paths
+      ansible.builtin.command:
+        argv: "{{ ['git', 'ls-tree', git_revision.stdout, '--'] + app_paths }}"
+        chdir: "{{ project_dir }}"
+      delegate_to: localhost
+      become: false
+      register: app_tree
+      changed_when: false
+
+    - name: Get dependency and static assets revisions
+      ansible.builtin.command:
+        argv:
+          - git
+          - rev-parse
+          - "{{ git_revision.stdout }}:requirements.txt"
+          - "{{ git_revision.stdout }}:static"
+          - "{{ git_revision.stdout }}:config/settings.py"
+        chdir: "{{ project_dir }}"
+      delegate_to: localhost
+      become: false
+      register: component_revisions
+      changed_when: false
+
+    - name: Set deployment identities
+      ansible.builtin.set_fact:
+        django_env: "{{ (env_result.stdout | from_json).settings }}"
+        release_dir: >-
+          {{ app_root }}/releases/{{ (app_tree.stdout | hash('sha256'))[:16] }}-{{ (env_result.stdout | from_json).checksum[:16] }}
+        venv_dir: >-
+          {{ app_root }}/venvs/{{ component_revisions.stdout_lines[0] }}-{{ gunicorn_version }}-{{ ansible_facts.python.version.major }}.{{ ansible_facts.python.version.minor }}
+      no_log: true
+
+  tasks:
+    - name: Install Ubuntu packages
+      ansible.builtin.apt:
+        name: [acl, ca-certificates, certbot, nginx, postgresql, python3-psycopg2, python3-venv, supervisor]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Enable and start services
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop: [postgresql, nginx, supervisor, certbot.timer]
+
+    - name: Provision PostgreSQL
+      become_user: postgres
+      block:
+        - name: Create the Django database role
+          community.postgresql.postgresql_user:
+            name: "{{ django_env.POSTGRES_USER }}"
+            password: "{{ django_env.POSTGRES_PASSWORD }}"
+            role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE,NOREPLICATION
+          environment:
+            PGOPTIONS: "-c password_encryption=scram-sha-256"
+          no_log: true
+
+        - name: Create the Django database
+          community.postgresql.postgresql_db:
+            name: "{{ django_env.POSTGRES_DB }}"
+            owner: "{{ django_env.POSTGRES_USER }}"
+            encoding: UTF8
+
+    - name: Create the Django service account
+      ansible.builtin.user:
+        name: "{{ app_user }}"
+        group: "{{ nginx_group }}"
+        home: "{{ app_root }}"
+        create_home: false
+        system: true
+        shell: /usr/sbin/nologin
+
+    - name: Configure the socket directory to be recreated at boot
+      ansible.builtin.copy:
+        content: "d {{ app_socket_dir }} 0750 {{ app_user }} {{ nginx_group }} -\n"
+        dest: /etc/tmpfiles.d/question-generator.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Prepare the socket directory for this deployment
+      ansible.builtin.file:
+        path: "{{ app_socket_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ nginx_group }}"
+        mode: "0750"
+
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner | default('root') }}"
+        group: root
+        mode: "{{ item.mode | default('0755') }}"
+      loop:
+        - {path: "{{ app_root }}"}
+        - {path: "{{ app_root }}/releases"}
+        - {path: "{{ app_root }}/venvs"}
+        - {path: "{{ app_root }}/shared"}
+        - {path: "{{ app_runtime.DJANGO_STATIC_ROOT }}", owner: "{{ app_user }}"}
+        - {path: "{{ app_runtime.DJANGO_MEDIA_ROOT }}", owner: "{{ app_user }}", mode: "0700"}
+        - {path: "{{ acme_root }}"}
+        - {path: "{{ release_dir }}"}
+
+    - name: Deploy application files
+      ansible.builtin.import_tasks: tasks/release.yml
+
+    - name: Configure Supervisor program
+      ansible.builtin.template:
+        src: supervisor.conf.j2
+        dest: /etc/supervisor/conf.d/question-generator.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Apply only this Supervisor program's changes
+      ansible.builtin.command: supervisorctl update question-generator
+      register: supervisor_update
+      changed_when: supervisor_update.stdout | trim | length > 0
+
+    - name: Read the Django program status
+      ansible.builtin.command: supervisorctl status question-generator
+      register: supervisor_status
+      changed_when: false
+      failed_when: false
+
+    - name: Start Django if it is stopped
+      ansible.builtin.command: supervisorctl start question-generator
+      when: supervisor_status.stdout is not search('\b(RUNNING|STARTING)\b')
+
+    - name: Wait for Django to respond on its socket as the Nginx user
+      become_user: "{{ nginx_group }}"
+      ansible.builtin.uri:
+        url: http://localhost/login/
+        unix_socket: "{{ app_socket }}"
+        headers:
+          Host: "{{ django_domain }}"
+          X-Forwarded-Proto: https
+        follow_redirects: none
+        status_code: 200
+        use_proxy: false
+      register: socket_health
+      until: socket_health.status == 200
+      retries: 10
+      delay: 3
+
+    - name: Configure the HTTPS site
+      ansible.builtin.import_tasks: tasks/nginx.yml
+
+    - name: Verify the Django login page through Nginx over HTTPS
+      ansible.builtin.uri:
+        url: "https://{{ django_domain }}/login/"
+        status_code: 200
+        follow_redirects: none
+      register: app_health
+      until: app_health.status == 200
+      retries: 10
+      delay: 3
+
+    - name: Point the operator path at the verified release
+      ansible.builtin.file:
+        src: "{{ release_dir }}"
+        dest: "{{ app_root }}/current"
+        state: link
+        owner: root
+        group: root
+

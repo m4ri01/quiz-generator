@@ -1,0 +1,57 @@
+- name: Check whether the site certificate exists
+  ansible.builtin.stat:
+    path: "{{ certificate_dir }}/fullchain.pem"
+    follow: true
+  register: site_certificate
+
+- name: Bootstrap HTTPS for a new domain
+  when: not site_certificate.stat.exists
+  block:
+    - name: Activate the HTTP challenge site
+      ansible.builtin.import_tasks: nginx-site.yml
+      vars:
+        tls_enabled: false
+
+    - name: Obtain a Let's Encrypt certificate
+      ansible.builtin.command:
+        argv:
+          - certbot
+          - certonly
+          - --webroot
+          - -w
+          - "{{ acme_root }}"
+          - --cert-name
+          - "{{ django_domain }}"
+          - -d
+          - "{{ django_domain }}"
+          - --email
+          - "{{ letsencrypt_email }}"
+          - --agree-tos
+          - --non-interactive
+          - --keep-until-expiring
+
+- name: Activate the HTTPS site
+  ansible.builtin.import_tasks: nginx-site.yml
+  vars:
+    tls_enabled: true
+
+- name: Create the Certbot deploy hooks directory
+  ansible.builtin.file:
+    path: /etc/letsencrypt/renewal-hooks/deploy
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Reload Nginx when Certbot renews the app certificate
+  ansible.builtin.copy:
+    content: |
+      #!/bin/sh
+      case " ${RENEWED_DOMAINS:-} " in
+        *" {{ django_domain }} "*) systemctl reload nginx ;;
+      esac
+    dest: /etc/letsencrypt/renewal-hooks/deploy/question-generator
+    owner: root
+    group: root
+    mode: "0755"
+

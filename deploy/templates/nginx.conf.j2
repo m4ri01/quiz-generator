@@ -1,0 +1,48 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name {{ django_domain }};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root {{ acme_root }};
+        try_files $uri =404;
+    }
+
+    location / {
+{% if tls_enabled %}
+        return 301 https://{{ django_domain }}$request_uri;
+{% else %}
+        return 503;
+{% endif %}
+    }
+}
+{% if tls_enabled %}
+
+upstream question_generator {
+    server unix:{{ app_socket }};
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name {{ django_domain }};
+
+    ssl_certificate {{ certificate_dir }}/fullchain.pem;
+    ssl_certificate_key {{ certificate_dir }}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 64m;
+
+{% if not django_env.AWS_STATIC_BUCKET_NAME | default('', true) %}
+    location ^~ /static/ {
+        alias {{ app_runtime.DJANGO_STATIC_ROOT }}/;
+    }
+
+{% endif %}
+    location / {
+        proxy_pass http://question_generator;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 310s;
+    }
+}
+{% endif %}
