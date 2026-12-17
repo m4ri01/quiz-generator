@@ -1,12 +1,76 @@
-{% extends 'base.html' %}
+{% extends 'layouts/user.html' %}
+{% load static %}
 
-{% block content %}
-    <main>
-        <h1>Question Generator</h1>
-        <p>Signed in as {{ request.user.get_username }}.</p>
-        <form method="post" action="{% url 'accounts:logout' %}">
-            {% csrf_token %}
-            <button type="submit">Sign out</button>
-        </form>
-    </main>
+{% block title %}Dashboard | Question Generator{% endblock %}
+{% block page_css %}
+    <link rel="stylesheet" href="{% static 'css/pages/accounts/dashboard.css' %}">
+{% endblock %}
+
+{% block user_content %}
+    <div class="dashboard-heading">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Halo, {{ request.user.get_username }}.</p>
+        </div>
+        <div class="dashboard-actions">
+            <a href="{% url 'materials:upload' %}">Unggah materi</a>
+            <a class="user-primary" href="{% url 'quizzes:generate' %}">Buat paket soal</a>
+        </div>
+    </div>
+
+    <dl class="dashboard-stats" aria-label="Ringkasan belajar">
+        <div>
+            <dt>Materi diunggah</dt>
+            <dd>{{ material_count }}</dd>
+        </div>
+        <div>
+            <dt>Paket soal dibuat</dt>
+            <dd>{{ quiz_page.paginator.count }}</dd>
+        </div>
+        <div>
+            <dt>Rata-rata skor</dt>
+            <dd>{% if average_score is not None %}{{ average_score|floatformat:'-1' }}%{% else %}<span class="dashboard-no-score">Belum ada skor</span>{% endif %}</dd>
+        </div>
+    </dl>
+
+    <section class="dashboard-progress" aria-labelledby="progress-title">
+        <h2 id="progress-title">Progres paket soal</h2>
+        {% if quiz_page %}
+            <ul class="dashboard-packages">
+                {% for quiz in quiz_page %}
+                    {% with attempt=quiz.latest_attempts.0 %}
+                        <li>
+                            <div class="dashboard-package__title">
+                                <h3 id="quiz-{{ quiz.pk }}"><a href="{% url 'quizzes:detail' quiz.pk %}">{{ quiz.title }}</a></h3>
+                                <p>{{ quiz.material.display_title }}</p>
+                            </div>
+                            <div class="dashboard-package__progress">
+                                {% if attempt %}
+                                    <p><span>{{ attempt.answered_count }} dari {{ attempt.total_questions }} soal dijawab</span><span>{% if attempt.submitted_at %}Selesai{% else %}Sedang dikerjakan{% endif %}</span></p>
+                                    <progress value="{{ attempt.answered_count }}" max="{{ attempt.total_questions }}" aria-labelledby="quiz-{{ quiz.pk }}"></progress>
+                                {% elif quiz.question_count %}
+                                    <p><span>0 dari {{ quiz.question_count }} soal dijawab</span><span>Belum dimulai</span></p>
+                                    <progress value="0" max="{{ quiz.question_count }}" aria-labelledby="quiz-{{ quiz.pk }}"></progress>
+                                {% else %}
+                                    <p>Belum ada soal di paket ini.</p>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endwith %}
+                {% endfor %}
+            </ul>
+            {% if quiz_page.has_other_pages %}
+                <nav class="dashboard-pagination" aria-label="Halaman paket soal">
+                    {% if quiz_page.has_previous %}<a href="{% querystring page=quiz_page.previous_page_number %}">Sebelumnya</a>{% endif %}
+                    <span>Halaman {{ quiz_page.number }} dari {{ quiz_page.paginator.num_pages }}</span>
+                    {% if quiz_page.has_next %}<a href="{% querystring page=quiz_page.next_page_number %}">Berikutnya</a>{% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="dashboard-empty">
+                <p>Belum ada paket soal.</p>
+                {% if not material_count %}<p>Unggah materi pertama untuk menyiapkan sumber soal.</p>{% endif %}
+            </div>
+        {% endif %}
+    </section>
 {% endblock %}

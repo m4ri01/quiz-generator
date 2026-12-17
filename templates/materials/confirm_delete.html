@@ -1,0 +1,27 @@
+{% extends 'layouts/user.html' %}
+{% load static %}
+
+{% block title %}Hapus materi | Question Generator{% endblock %}
+{% block page_css %}
+    <link rel="stylesheet" href="{% static 'css/pages/materials/upload.css' %}">
+{% endblock %}
+
+{% block user_content %}
+    <div class="upload-content">
+        <h1>Hapus materi</h1>
+        <p class="upload-intro">{{ material.display_title }}</p>
+        {% if has_quizzes %}
+            <p>Materi ini masih dipakai oleh paket soal dan tidak bisa dihapus.</p>
+            <a href="{% url 'materials:upload' %}">Kembali ke materi</a>
+        {% else %}
+            <form class="upload-form" method="post">
+                {% csrf_token %}
+                <p>Materi dan semua file di dalamnya akan dihapus permanen.</p>
+                <div class="upload-actions">
+                    <a href="{% url 'materials:upload' %}">Batal</a>
+                    <button class="user-primary" type="submit">Hapus materi</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

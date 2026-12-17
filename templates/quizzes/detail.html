@@ -1,0 +1,32 @@
+{% extends 'layouts/user.html' %}
+{% load static %}
+
+{% block title %}{{ quiz.title }} | Question Generator{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/pages/quizzes/generator.css' %}">{% endblock %}
+
+{% block user_content %}
+    <article class="quiz-page">
+        <a class="quiz-back" href="{% url 'accounts:home' %}">Kembali ke dashboard</a>
+        <h1>{{ quiz.title }}</h1>
+        <p class="quiz-intro">{{ question_count }} soal pilihan ganda{% if quiz.prompt_style %} · {{ quiz.get_prompt_style_display }}{% endif %}</p>
+        <p class="quiz-intro">Soal dan pilihan berbahasa {{ quiz.get_question_language_display }} · Penjelasan berbahasa {{ quiz.get_explanation_language_display }}</p>
+        <details class="quiz-sources">
+            <summary>Materi sumber</summary>
+            <ul>
+                <li>{{ quiz.material.display_title }}</li>
+                {% for source in quiz.additional_sources.all %}<li>{{ source.material.display_title }}</li>{% endfor %}
+            </ul>
+        </details>
+        {% if question_count %}
+            <div class="quiz-actions">
+                {% if latest_result %}<a class="quiz-back" href="{% url 'practice:result' latest_result.pk %}">Lihat hasil terakhir</a>{% endif %}
+                <form method="post" action="{% url 'practice:start' quiz.pk %}">
+                    {% csrf_token %}
+                    <button class="user-primary" type="submit">Mulai latihan</button>
+                </form>
+            </div>
+        {% else %}
+            <p>Belum ada soal di paket ini.</p>
+        {% endif %}
+    </article>
+{% endblock %}

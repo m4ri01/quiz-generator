@@ -1,0 +1,60 @@
+{% extends 'layouts/user.html' %}
+{% load static %}
+
+{% block title %}Hasil latihan | Question Generator{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/pages/practice/attempt.css' %}">{% endblock %}
+
+{% block user_content %}
+    <div class="practice-page">
+        <a href="{% url 'quizzes:detail' attempt.quiz_id %}">Kembali ke paket</a>
+        <h1>Hasil latihan</h1>
+        <p class="practice-intro">{{ attempt.quiz.title }}</p>
+
+        <section class="practice-card practice-score" aria-labelledby="score-title">
+            <div>
+                <h2 id="score-title">Nilai</h2>
+                <p>{{ attempt.score_percent|floatformat:'-1' }}%</p>
+            </div>
+            <dl>
+                <div><dt>Benar</dt><dd>{{ attempt.correct_count }}</dd></div>
+                <div><dt>Salah</dt><dd>{{ attempt.incorrect_count }}</dd></div>
+                <div><dt>Kosong</dt><dd>{{ attempt.unanswered_count }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="practice-review" aria-labelledby="review-title">
+            <h2 id="review-title">Tinjau jawaban</h2>
+            {% for question, explanation in rows %}
+                <article id="question-{{ question.pk }}" class="practice-card">
+                    <div class="practice-review__heading">
+                        <h3>Soal {{ forloop.counter }}</h3>
+                        <span class="practice-status practice-status--{{ question.result }}">
+                            {% if question.result == 'correct' %}Benar{% elif question.result == 'incorrect' %}Salah{% else %}Kosong{% endif %}
+                        </span>
+                    </div>
+                    <p class="practice-question__text" lang="{{ attempt.quiz.question_language }}">{{ question.text }}</p>
+                    <dl class="practice-answer-review">
+                        <div><dt>Jawaban kamu</dt><dd{% if question.selected_index %} lang="{{ attempt.quiz.question_language }}"{% endif %}>{{ question.selected_answer|default:'Belum dijawab' }}</dd></div>
+                        <div><dt>Jawaban benar</dt><dd lang="{{ attempt.quiz.question_language }}">{{ question.correct_answer }}</dd></div>
+                    </dl>
+                    {% if explanation %}
+                        <details class="practice-explanation"{% if question.pk|stringformat:'s' == open_explanation %} open{% endif %}>
+                            <summary>Penjelasan</summary>
+                            <p lang="{{ attempt.quiz.explanation_language }}">{{ explanation }}</p>
+                        </details>
+                    {% else %}
+                        <form method="post" action="{% url 'practice:explain' attempt.pk question.pk %}">
+                            {% csrf_token %}
+                            <button class="practice-secondary" type="submit" aria-label="Minta penjelasan untuk soal {{ forloop.counter }}">Minta penjelasan</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </section>
+
+        <form class="practice-actions" method="post" action="{% url 'practice:start' attempt.quiz_id %}">
+            {% csrf_token %}
+            <button class="user-primary" type="submit">Kerjakan lagi</button>
+        </form>
+    </div>
+{% endblock %}

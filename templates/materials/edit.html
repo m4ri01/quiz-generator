@@ -1,0 +1,38 @@
+{% extends 'layouts/user.html' %}
+{% load static %}
+
+{% block title %}Edit materi | Question Generator{% endblock %}
+{% block page_css %}
+    <link rel="stylesheet" href="{% static 'css/pages/materials/upload.css' %}">
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/pages/materials/upload.js' %}" defer></script>
+{% endblock %}
+
+{% block user_content %}
+    <div class="upload-content">
+        <h1>Edit materi</h1>
+        <p class="upload-intro">{{ material.display_title }}</p>
+        <form class="upload-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% include 'materials/_form_fields.html' with form=form only %}
+            <fieldset class="upload-form__field upload-attachments">
+                <legend>File tersimpan</legend>
+                {% if has_quizzes %}
+                    <p>File sumber masih dipakai oleh paket soal.</p>
+                    <ul class="upload-file-list">
+                        {% for attachment in material.files.all %}<li>{{ attachment.original_filename }}</li>{% endfor %}
+                    </ul>
+                {% else %}
+                    <p id="remove-files-help">Centang file yang ingin dihapus saat perubahan disimpan.</p>
+                    {{ form.remove_files }}
+                {% endif %}
+                {% if form.remove_files.errors %}<div class="upload-errors" role="alert">{{ form.remove_files.errors }}</div>{% endif %}
+            </fieldset>
+            <div class="upload-actions">
+                <a href="{% url 'materials:upload' %}">Kembali ke materi</a>
+                <button class="user-primary" type="submit">Simpan perubahan</button>
+            </div>
+        </form>
+    </div>
+{% endblock %}

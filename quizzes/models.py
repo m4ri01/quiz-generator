@@ -1,7 +1,18 @@
 from django.db import models
 
 
+class QuizLanguage(models.TextChoices):
+    INDONESIAN = "id", "Indonesia"
+    ENGLISH = "en", "Inggris"
+    JAPANESE = "ja", "Jepang"
+
+
 class Quiz(models.Model):
+    class PromptStyle(models.TextChoices):
+        THEORY = "theory", "Teori"
+        STORY = "story", "Soal cerita"
+        CASE = "case_study", "Studi kasus"
+
     material = models.ForeignKey(
         "materials.Material",
         on_delete=models.PROTECT,
@@ -11,6 +22,11 @@ class Quiz(models.Model):
     title = models.CharField(max_length=200)
     vision_model = models.CharField(max_length=200, blank=True)
     question_model = models.CharField(max_length=200)
+    question_language = models.CharField(max_length=2, choices=QuizLanguage.choices, default=QuizLanguage.INDONESIAN)
+    explanation_language = models.CharField(max_length=2, choices=QuizLanguage.choices, default=QuizLanguage.INDONESIAN)
+    prompt_style = models.CharField(max_length=16, choices=PromptStyle.choices, blank=True)
+    prompt_version = models.CharField(max_length=24, blank=True)
+    generation_token = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -23,6 +39,26 @@ class Quiz(models.Model):
             models.CheckConstraint(
                 condition=~models.Q(question_model=""), name="quiz_question_model_present"
             ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    question_language__in=QuizLanguage.values,
+                    explanation_language__in=QuizLanguage.values,
+                ),
+                name="quiz_languages_supported",
+            ),
+        ]
+
+
+class AdditionalQuizSource(models.Model):
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name="additional_sources")
+    material = models.ForeignKey(
+        "materials.Material", on_delete=models.PROTECT, related_name="additional_quiz_sources"
+    )
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["quiz", "material"], name="quiz_additional_source_unique"),
         ]
 
 

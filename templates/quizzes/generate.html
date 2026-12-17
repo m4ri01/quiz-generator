@@ -1,0 +1,67 @@
+{% extends 'layouts/user.html' %}
+{% load static %}
+
+{% block title %}Buat paket soal | Question Generator{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/pages/quizzes/generator.css' %}">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/pages/quizzes/generator.js' %}" defer></script>{% endblock %}
+
+{% block user_content %}
+    <div class="quiz-page">
+        <h1>Buat paket soal</h1>
+        <p class="quiz-intro">Pilih materi dan jenis soal. Setiap soal punya empat pilihan dan satu jawaban benar.</p>
+
+        {% if has_materials %}
+            <form method="post" class="quiz-form" data-quiz-generator>
+                {% csrf_token %}
+                {{ form.token }}
+                {% if form.token.errors %}<p class="quiz-errors" role="alert">Muat ulang halaman sebelum membuat paket soal.</p>{% endif %}
+                {% if form.non_field_errors %}<div class="quiz-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+                <div class="quiz-fields">
+                    <div>{{ form.title.label_tag }}{{ form.title }}{{ form.title.errors }}</div>
+                    <div>{{ form.count.label_tag }}{{ form.count }}{{ form.count.errors }}</div>
+                </div>
+
+                <div class="quiz-fields quiz-fields--languages">
+                    <div>{{ form.question_language.label_tag }}{{ form.question_language }}{{ form.question_language.errors }}</div>
+                    <div>{{ form.explanation_language.label_tag }}{{ form.explanation_language }}{{ form.explanation_language.errors }}</div>
+                </div>
+
+                <fieldset aria-describedby="quiz-materials-help">
+                    <legend>Materi sumber</legend>
+                    <p id="quiz-materials-help">Pilih satu atau beberapa materi. File yang dipilih dikirim ke OpenRouter, maksimal 10 file dengan ukuran total 10 MB.</p>
+                    <div class="quiz-source-options">{{ form.materials }}</div>
+                    {{ form.materials.errors }}
+                </fieldset>
+
+                <fieldset>
+                    <legend>Jenis soal</legend>
+                    <div class="quiz-style-options">
+                        {% for option, summary in style_options %}
+                            <label>
+                                {{ option.tag }}
+                                <span><strong>{{ option.choice_label }}</strong><small>{{ summary }}</small></span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    {{ form.prompt_style.errors }}
+                </fieldset>
+
+                <div class="quiz-actions">
+                    <p data-quiz-status role="status"></p>
+                    <button class="user-primary" type="submit">Buat paket soal</button>
+                </div>
+            </form>
+            <dialog class="quiz-loading" data-quiz-loading aria-labelledby="quiz-loading-title" aria-describedby="quiz-loading-detail">
+                <div class="quiz-loading__indicator" aria-hidden="true"></div>
+                <h2 id="quiz-loading-title">Sedang membuat soal</h2>
+                <p id="quiz-loading-detail">AI sedang membaca materi dan menyiapkan paket soal. Tunggu sampai proses selesai.</p>
+            </dialog>
+        {% else %}
+            <div class="quiz-form">
+                <p>Unggah materi terlebih dahulu untuk mulai membuat soal.</p>
+                <a class="user-primary" href="{% url 'materials:upload' %}">Unggah materi</a>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

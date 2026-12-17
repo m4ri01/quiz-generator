@@ -20,5 +20,8 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("settings/ai-provider/", include("ai_providers.urls")),
+    path("materials/", include("materials.urls")),
+    path("quizzes/", include("quizzes.urls")),
+    path("practice/", include("practice.urls")),
     path("", include("accounts.urls")),
 ]

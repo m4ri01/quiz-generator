@@ -18,17 +18,17 @@ Django Templates dan CSS untuk antarmuka. Untuk deployment, CSS direncanakan dis
 ## Alur utama
 
 1. Pengguna masuk dengan akun Django.
-2. Setelah OpenRouter siap, pengguna mengunggah PDF atau gambar sebagai materi.
+2. Pengguna menggabungkan satu atau beberapa PDF dan gambar dalam satu materi. OpenRouter diperlukan pada langkah pembuatan paket.
 3. Pengguna membuat paket soal dari satu materi. Paket yang berhasil dibuat disimpan di database dan bisa dikerjakan kembali dari daftar paket.
 4. Pengguna mengerjakan paket dan mengirim seluruh jawaban sekaligus.
-5. Pengguna melihat skor, meninjau soal yang salah beserta jawabannya dan pembahasan, lalu dapat membuka kembali hasil dari riwayat skor pribadi.
+5. Pengguna melihat skor dan status tiap jawaban setelah mengirim paket. Dari halaman hasil, pengguna dapat meminta penjelasan AI per soal. Penjelasan yang sudah tersimpan bisa dibuka kembali.
 
 ## Ketentuan produk
 
 - Satu materi dapat menjadi sumber untuk beberapa paket soal. Paket mengikuti kepemilikan materi sumber.
 - Kunci jawaban, pembahasan, dan skor tampil setelah pengguna mengirim paket.
 - Pengguna hanya dapat melihat materi, paket, dan hasil latihan miliknya.
-- Proyek menyediakan login dengan tujuan berbeda menurut izin akun, halaman pengaturan OpenRouter untuk admin, dashboard awal pengguna, dan model data materi serta paket soal. Unggah, pembuatan paket dengan AI, dan latihan merupakan alur yang direncanakan.
+- Proyek menyediakan login dengan tujuan berbeda menurut izin akun, pengaturan OpenRouter untuk admin, dashboard pengguna, unggah materi, pembuatan paket pilihan ganda lewat Haystack, pengerjaan soal, dan review dengan penjelasan AI. Halaman riwayat skor pribadi masih direncanakan.
 
 ## Arah tampilan
 

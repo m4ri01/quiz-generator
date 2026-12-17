@@ -32,17 +32,51 @@ conda run -n rag python manage.py migrate
 conda run -n rag python manage.py createsuperuser
 ```
 
+Untuk membuat akun pengguna biasa dari PowerShell, ganti `nama_pengguna` lalu jalankan perintah ini. Kata sandi diminta dua kali dan tersembunyi saat diketik.
+
+```powershell
+conda run --no-capture-output -n rag python manage.py createuser nama_pengguna
+```
+
 Jalankan server pengembangan.
 
 ```powershell
 conda run --no-capture-output -n rag python manage.py runserver
 ```
 
-Buka <http://127.0.0.1:8000/login/> dan masuk dengan username dan kata sandi akun Django. Akun pengguna biasa menuju dashboard awal di `/`. Superuser dan akun staf yang punya izin menambahkan serta mengubah konfigurasi OpenRouter menuju `/settings/ai-provider/`.
+Buka <http://127.0.0.1:8000/login/> dan masuk dengan username dan kata sandi akun Django. Akun pengguna biasa menuju dashboard di `/`. Superuser dan akun staf yang punya izin menambahkan serta mengubah konfigurasi OpenRouter menuju `/settings/ai-provider/`.
+
+## Dashboard dan materi
+
+Dashboard menghitung materi dan paket soal milik akun yang sedang masuk. Rata-rata skor adalah rata-rata persentase benar dari semua percobaan yang sudah dikirim. Progres tiap paket menggunakan percobaan terakhir, berupa jumlah soal yang dijawab dibanding total soal pada percobaan tersebut. Paket yang belum pernah dikerjakan menampilkan jumlah soal saat ini dan status **Belum dimulai**.
+
+Di `/materials/upload/`, satu materi dapat berisi beberapa PDF, JPEG, PNG, atau WebP dengan format yang berbeda. Seret atau pilih file, lalu tekan **Unggah materi**. Batasnya 10 MB per file. Gambar diperiksa dengan Pillow dan dibatasi 16 megapiksel. PDF diperiksa berdasarkan penanda format di awal dan akhir file. Penyimpanan lokal memakai `media/private/` dan nama berkas acak. Terapkan batas ukuran request yang sesuai di server produksi sebelum membuka fitur unggah.
+
+Judul materi dan deskripsi singkat bisa diisi saat mengunggah. Judul maksimal 150 karakter dan deskripsi maksimal 300 karakter. Jika judul kosong, daftar memakai nama file pertama. Tanggal yang tampil adalah tanggal pertama materi diunggah.
+
+Di **Materi saya**, pemilik dapat mengubah judul atau deskripsi, menambah file, atau mencentang file untuk dihapus. Sisakan minimal satu file per materi. Penghapusan materi meminta konfirmasi dan ikut menghapus file. Materi dan file sumber yang sudah dipakai paket soal dilindungi dari penghapusan. Daftar menampilkan 10 materi per halaman.
+
+## Buat paket soal
+
+Dari dashboard, buka **Buat paket soal**, pilih satu atau beberapa materi sendiri, lalu pilih template **Teori**, **Soal cerita**, atau **Studi kasus**. Setiap paket berisi 1–20 soal. Setiap soal punya empat pilihan, satu jawaban benar, dan pembahasan. Batas satu permintaan adalah 10 file dengan ukuran total 10 MB.
+
+Pilih **Bahasa soal dan pilihan jawaban** serta **Bahasa penjelasan** secara terpisah. Keduanya mendukung Indonesia, Inggris, dan Jepang. Bahasa bawaan adalah Indonesia, termasuk untuk paket lama.
+
+Generator menggunakan komponen `OpenAIChatGenerator` dari Haystack melalui endpoint OpenRouter. Model vision membaca PDF dan gambar. Model pembuat soal menerima ringkasan materi dan mengembalikan JSON terstruktur. Pilih model pembuat soal yang mendukung JSON Schema. `google/gemini-3.1-flash-lite` bisa dipakai untuk kedua kolom. File terpilih dikirim ke OpenRouter saat pengguna meminta pembuatan soal.
+
+Saat pengguna membuat paket, modal menampilkan status sampai paket siap atau formulir menampilkan galat. Paket, sumber, soal, dan pilihan disimpan dalam satu transaksi setelah respons lolos validasi. Panggilan AI terjadi sebelum transaksi. Paket dapat dibuka dari dashboard.
+
+Jika OpenRouter memotong ringkasan atau soal karena batas token, generator mencoba ulang tahap tersebut satu kali dengan batas lebih besar. Jika percobaan kedua masih terpotong, halaman meminta pengguna mengurangi materi atau jumlah soal sesuai tahap yang gagal.
+
+## Latihan dan hasil
+
+Buka paket dan pilih **Mulai latihan**. Setiap soal menerima satu pilihan jawaban. Kunci, penilaian, dan penjelasan hanya tersedia setelah pengguna menekan **Kirim semua jawaban**. Server menghitung nilai sebagai persentase jawaban benar dari jumlah soal pada percobaan tersebut. Soal kosong bernilai nol dan diberi label **Kosong** di halaman hasil, terpisah dari soal **Salah** dan **Benar**.
+
+Tombol **Minta penjelasan** di halaman hasil memakai model pembuat soal di OpenRouter untuk menjelaskan jawaban dalam bahasa yang dipilih saat membuat paket. Aplikasi menyimpan penjelasan pertama yang berhasil untuk setiap versi soal dan bahasa penjelasan dalam satu paket. Penjelasan itu dipakai lagi pada percobaan baru. Percobaan menyimpan salinan soal, opsi, dan kunci saat dimulai agar hasil lama tetap akurat.
 
 ## Template dan aset halaman login
 
-Template proyek menggunakan `templates/base.html` dan dikelompokkan menurut aplikasi, misalnya `templates/accounts/`. Folder `static/` di root berisi CSS halaman di `css/pages/`, JavaScript halaman di `js/pages/`, dan font di `fonts/`. Simpan gambar antarmuka di `static/images/` saat diperlukan dan panggil aset dengan tag `{% static %}`. Folder lokal `media/` terpisah dan diabaikan oleh Git. PDF dan gambar pengguna direncanakan disimpan secara privat.
+Template proyek menggunakan `templates/base.html` dan dikelompokkan menurut aplikasi, misalnya `templates/accounts/`. Folder `static/` di root berisi CSS halaman di `css/pages/`, JavaScript halaman di `js/pages/`, dan font di `fonts/`. Simpan gambar antarmuka di `static/images/` saat diperlukan dan panggil aset dengan tag `{% static %}`. Folder lokal `media/` terpisah dan diabaikan oleh Git.
 
 Setelah mengubah template login atau sumber Tailwind di `static/css/.src/pages/accounts/login.css`, buat ulang CSS dengan Node.js dan npm. Django melewati direktori tersembunyi `.src` saat menjalankan `collectstatic`.
 
@@ -69,7 +103,7 @@ Jalankan perintah ini dengan konfigurasi PostgreSQL pengembangan. Django membuat
 
 ## Konfigurasi OpenRouter
 
-Setelah migrasi diterapkan, masuk dengan akun admin dan buka halaman **Pengaturan AI**. Isi satu API key OpenRouter dan dua ID model dalam format `provider/model`. Pilih model yang menerima input gambar untuk **Model vision** dan model yang menghasilkan soal dari teks untuk **Model pembuat soal**. Isi kedua kolom dengan ID yang sama jika satu model mendukung kedua tugas. Daftar ID dan modalitas tersedia di [katalog OpenRouter](https://openrouter.ai/models). Status **Konfigurasi tersimpan** menandakan data telah disimpan. Koneksi ke OpenRouter akan digunakan oleh alur pembuatan soal saat diimplementasikan.
+Setelah migrasi diterapkan, masuk dengan akun admin dan buka halaman **Pengaturan AI**. Isi satu API key OpenRouter dan dua ID model dalam format `provider/model`. Pilih model yang menerima input gambar untuk **Model vision** dan model yang mendukung keluaran JSON Schema untuk **Model pembuat soal**. Isi kedua kolom dengan ID yang sama jika satu model mendukung kedua tugas. Daftar ID dan modalitas tersedia di [katalog OpenRouter](https://openrouter.ai/models). Status **Konfigurasi tersimpan** menandakan data telah disimpan. Koneksi digunakan saat pengguna membuat paket soal.
 
 Untuk instalasi baru, buat `AI_CREDENTIALS_ENCRYPTION_KEY` dengan perintah berikut, lalu simpan hasilnya di `.env`.
 
@@ -84,22 +118,35 @@ Simpan cadangan kunci enkripsi secara aman dan terpisah dari cadangan database. 
 ```mermaid
 erDiagram
     AUTH_USER ||--o{ MATERIALS_MATERIAL : memiliki
+    MATERIALS_MATERIAL ||--|{ MATERIALS_MATERIALFILE : berisi
     MATERIALS_MATERIAL ||--o{ QUIZZES_QUIZ : sumber
+    MATERIALS_MATERIAL ||--o{ QUIZZES_ADDITIONALQUIZSOURCE : sumber_tambahan
+    QUIZZES_QUIZ ||--o{ QUIZZES_ADDITIONALQUIZSOURCE : memakai
     QUIZZES_QUIZ ||--o{ QUIZZES_QUESTION : berisi
     QUIZZES_QUESTION ||--o{ QUIZZES_ANSWERCHOICE : memiliki
+    QUIZZES_QUIZ ||--o{ PRACTICE_ATTEMPT : dikerjakan
+    PRACTICE_ATTEMPT ||--o{ PRACTICE_ATTEMPTQUESTION : berisi
+    QUIZZES_QUIZ ||--o{ PRACTICE_QUESTIONEXPLANATION : menyimpan
 ```
 
 | Tabel | Data utama |
 |---|---|
 | `auth_user` | Username, hash kata sandi, dan status akun dari Django. |
 | `ai_providers_openroutersettings` | Satu konfigurasi aplikasi berisi API key terenkripsi, ID model vision, dan ID model pembuat soal. |
-| `materials_material` | Pemilik, nama file asli, kunci penyimpanan privat, tipe konten, dan ukuran. Tipe yang dicatat mencakup PDF, JPEG, PNG, dan WebP. |
-| `quizzes_quiz` | Judul paket soal, satu materi sumber, dan salinan ID model OpenRouter yang dipakai. Model vision boleh kosong jika proses memakai teks saja. |
+| `materials_material` | Pemilik, judul, deskripsi, dan waktu unggah materi. |
+| `materials_materialfile` | File dalam satu materi beserta nama asli, kunci penyimpanan privat, tipe konten, dan ukuran. |
+| `quizzes_quiz` | Judul paket soal, materi sumber utama, ID model OpenRouter, serta jenis dan versi template prompt yang dipakai. |
+| `quizzes_additionalquizsource` | Relasi ke materi lain yang ikut dipakai dalam paket. |
 | `quizzes_question` | Referensi paket, urutan, teks soal, dan pembahasan opsional. |
 | `quizzes_answerchoice` | Referensi soal, urutan, teks pilihan, serta penanda jawaban benar. ID pilihan bisa dipakai sebagai pengenal saat menjawab. |
+| `practice_attempt` | Referensi paket, jumlah soal saat percobaan dimulai, jumlah jawaban, jumlah benar, dan waktu pengiriman. Kepemilikan mengikuti paket sumber. |
+| `practice_attemptquestion` | Salinan teks soal, urutan opsi, kunci jawaban, dan pilihan pengguna pada satu percobaan. |
+| `practice_questionexplanation` | Penjelasan tersimpan untuk versi soal tertentu, ID model, dan versi prompt penjelasan. |
 
 Satu materi dapat menghasilkan beberapa paket soal. Pemilik paket mengikuti pemilik materi sumber, sehingga query paket milik pengguna memakai `material__owner=request.user`. Django menolak penghapusan akun yang masih memiliki materi dan materi yang masih dipakai paket. Penghapusan paket melalui ORM turut menghapus soal dan pilihan jawabannya.
 
-Database menjamin urutan unik dalam satu paket atau soal, dan maksimal satu pilihan benar per soal. Saat integrasi AI dibuat, validasi jumlah soal, minimal dua pilihan per soal, dan tepat satu jawaban benar sebelum menyimpan satu paket secara atomik. Simpan ID model yang dipakai agar riwayat paket tetap dapat dibaca setelah konfigurasi OpenRouter diperbarui. Halaman latihan hanya boleh mengirim pilihan jawabannya sebelum pengguna mengirim jawaban.
+Database menjamin urutan unik dalam satu paket atau soal, dan maksimal satu pilihan benar per soal. Generator memvalidasi jumlah soal, empat pilihan berbeda, dan tepat satu jawaban benar sebelum menyimpan paket secara atomik. Paket mencatat ID model yang dipakai agar riwayat tetap dapat dibaca setelah konfigurasi OpenRouter diperbarui. Hanya halaman hasil percobaan yang sudah dikirim yang menampilkan kunci jawaban.
 
-`storage_key` menunjuk ke berkas di penyimpanan privat. Alur unggah perlu membuat kunci penyimpanan, memeriksa ukuran dan isi berkas, dan mencatat metadata yang sudah divalidasi. Implementasi saat ini menyediakan halaman login dan skema penyimpanan. Alur unggah, panggilan AI, dan halaman latihan masih perlu diimplementasikan.
+`storage_key` menunjuk ke berkas di penyimpanan privat. Dashboard membaca paket dan percobaan yang sudah tersimpan. Percobaan lama tanpa salinan jawaban tetap dihitung dalam ringkasan skor, sedangkan halaman review tersedia untuk percobaan dengan rincian jawaban.
+
+Migrasi `materials.0003_material_files` memindahkan metadata file lama ke tabel lampiran. ID materi, tanggal unggah, relasi paket soal, dan file di penyimpanan tetap utuh. Jalankan migrasi saat aplikasi tidak menerima unggahan. Rollback hanya didukung jika semua materi masih memiliki tepat satu file, karena skema lama hanya dapat menyimpan satu file per materi.

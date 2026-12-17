@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block html_lang %}id{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/layouts/user.css' %}">
+    {% block page_css %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+    <header class="user-header">
+        <div class="user-header__inner">
+            <a class="user-brand" href="{% url 'accounts:home' %}">Question Generator</a>
+            <nav class="user-nav" aria-label="Navigasi utama">
+                <a href="{% url 'accounts:home' %}"{% if request.resolver_match.view_name == 'accounts:home' %} aria-current="page"{% endif %}>Dashboard</a>
+                <a href="{% url 'materials:upload' %}"{% if request.resolver_match.view_name == 'materials:upload' %} aria-current="page"{% endif %}>Materi</a>
+                <a href="{% url 'quizzes:generate' %}"{% if request.resolver_match.namespace == 'quizzes' %} aria-current="page"{% endif %}>Buat soal</a>
+            </nav>
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button class="user-logout" type="submit">Keluar</button>
+            </form>
+        </div>
+    </header>
+    <main class="user-main">
+        {% for message in messages %}
+            {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
+                <p class="user-message user-message--error" role="alert">{{ message }}</p>
+            {% else %}
+                <p class="user-message" role="status">{{ message }}</p>
+            {% endif %}
+        {% endfor %}
+        {% block user_content %}{% endblock %}
+    </main>
+{% endblock %}

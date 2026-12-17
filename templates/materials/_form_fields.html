@@ -1,0 +1,24 @@
+{% if form.non_field_errors %}
+    <div class="upload-errors" role="alert">{{ form.non_field_errors }}</div>
+{% endif %}
+{% for field in form %}
+    {% if field.name == 'title' or field.name == 'description' %}
+        <div class="upload-form__field">
+            {{ field.label_tag }}
+            {{ field }}
+            <p id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
+            {% if field.errors %}<div class="upload-errors" role="alert">{{ field.errors }}</div>{% endif %}
+        </div>
+    {% endif %}
+{% endfor %}
+<div class="upload-form__field">
+    {{ form.file.label_tag }}
+    <div class="upload-drop" data-upload-drop>
+        <p class="upload-drop__hint" data-upload-hint hidden>Seret file ke sini atau pilih beberapa file dengan tombol di bawah.</p>
+        {{ form.file }}
+        <p class="upload-drop__feedback" data-upload-feedback role="status"></p>
+        <ul class="upload-file-list" data-upload-selection hidden></ul>
+    </div>
+    <p id="{{ form.file.auto_id }}_helptext">{{ form.file.help_text }}</p>
+    {% if form.file.errors %}<div class="upload-errors" role="alert">{{ form.file.errors }}</div>{% endif %}
+</div>

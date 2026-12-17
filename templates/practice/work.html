@@ -1,0 +1,31 @@
+{% extends 'layouts/user.html' %}
+{% load static %}
+
+{% block title %}Latihan {{ attempt.quiz.title }} | Question Generator{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/pages/practice/attempt.css' %}">{% endblock %}
+
+{% block user_content %}
+    <div class="practice-page">
+        <a href="{% url 'quizzes:detail' attempt.quiz_id %}">Kembali ke paket</a>
+        <h1>{{ attempt.quiz.title }}</h1>
+        <p class="practice-intro">Pilih satu jawaban per soal. Nilai dan kunci jawaban tampil setelah latihan dikirim.</p>
+
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <fieldset class="practice-card practice-question">
+                    <legend><span>Soal {{ forloop.counter }} dari {{ attempt.total_questions }}</span></legend>
+                    <p class="practice-question__text" id="prompt-{{ field.auto_id }}" lang="{{ attempt.quiz.question_language }}">{{ field.label }}</p>
+                    <div class="practice-options" role="radiogroup" lang="{{ attempt.quiz.question_language }}" aria-labelledby="prompt-{{ field.auto_id }}"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+                        {{ field }}
+                    </div>
+                    {% if field.errors %}<div class="practice-error" role="alert">{{ field.errors }}</div>{% endif %}
+                </fieldset>
+            {% endfor %}
+            <div class="practice-actions">
+                <p>Soal yang kosong dihitung 0 poin.</p>
+                <button class="user-primary" type="submit">Kirim semua jawaban</button>
+            </div>
+        </form>
+    </div>
+{% endblock %}

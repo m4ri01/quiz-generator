@@ -1,0 +1,56 @@
+{% extends 'layouts/user.html' %}
+{% load i18n static %}
+
+{% block title %}Unggah materi | Question Generator{% endblock %}
+{% block page_css %}
+    <link rel="stylesheet" href="{% static 'css/pages/materials/upload.css' %}">
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/pages/materials/upload.js' %}" defer></script>
+{% endblock %}
+
+{% block user_content %}
+    <div class="upload-content">
+        <h1>Unggah materi</h1>
+        <p class="upload-intro">Gabungkan PDF dan gambar yang membahas topik yang sama dalam satu materi.</p>
+        <form class="upload-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% include 'materials/_form_fields.html' with form=form only %}
+            <div class="upload-actions">
+                <a href="{% url 'accounts:home' %}">Kembali ke dashboard</a>
+                <button class="user-primary" type="submit">Unggah materi</button>
+            </div>
+        </form>
+
+        {% if material_page %}
+            <section class="upload-recent" aria-labelledby="materials-title">
+                <h2 id="materials-title">Materi saya</h2>
+                <ul class="upload-materials">
+                    {% for material in material_page %}
+                        <li>
+                            <h3>{{ material.display_title }}</h3>
+                            {% if material.description %}<p class="upload-recent__description">{{ material.description }}</p>{% endif %}
+                            <p class="upload-recent__meta">Diunggah <time datetime="{{ material.created_at|date:'c' }}">{% language 'id' %}{{ material.created_at|date:'j F Y' }}{% endlanguage %}</time></p>
+                            <ul class="upload-file-list">
+                                {% for attachment in material.files.all %}
+                                    <li>{{ attachment.original_filename }} · {{ attachment.get_content_type_display }} · {{ attachment.size_bytes|filesizeformat }}</li>
+                                {% endfor %}
+                            </ul>
+                            <div class="upload-row-actions">
+                                <a href="{% url 'materials:edit' material.pk %}" aria-label="Edit materi {{ material.display_title }}">Edit</a>
+                                <a href="{% url 'materials:delete' material.pk %}" aria-label="Hapus materi {{ material.display_title }}">Hapus</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if material_page.has_other_pages %}
+                    <nav class="upload-pagination" aria-label="Halaman materi">
+                        {% if material_page.has_previous %}<a href="{% querystring page=material_page.previous_page_number %}">Sebelumnya</a>{% endif %}
+                        <span>Halaman {{ material_page.number }} dari {{ material_page.paginator.num_pages }}</span>
+                        {% if material_page.has_next %}<a href="{% querystring page=material_page.next_page_number %}">Berikutnya</a>{% endif %}
+                    </nav>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}
